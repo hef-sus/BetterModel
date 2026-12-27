@@ -53,18 +53,21 @@ public enum VectorInterpolator {
      */
     @SerializedName("catmullrom")
     CATMULLROM {
-        private static KeyframePoint indexOf(List<KeyframePoint> list, int index, int relative) {
-            var i = index + relative;
-            while (i < 0) i += list.size();
-            return list.get(i % list.size());
+        @Override
+        public KeyframeVector interpolate(List<KeyframePoint> points, int p2Index, float second) {
+            return interpolate(points, p2Index, second, false);
         }
 
         @Override
-        public KeyframeVector interpolate(List<KeyframePoint> points, int p2Index, float second) {
-            var p0 = indexOf(points, p2Index, -2);
-            var p1 = indexOf(points, p2Index, -1);
+        public KeyframeVector interpolate(List<KeyframePoint> points, int p2Index, float second, boolean loop) {
+            if (p2Index == 0) return points.getFirst().vector(second);
+            var size = points.size();
+            var wrap = loop && size >= 3;
+            var p1 = points.get(p2Index - 1);
             var p2 = points.get(p2Index);
-            var p3 = indexOf(points, p2Index, 1);
+            // At the ends, repeat the endpoint unless the animation loops
+            var p0 = p2Index >= 2 ? points.get(p2Index - 2) : wrap ? points.get(size - 2) : p1;
+            var p3 = p2Index + 1 < size ? points.get(p2Index + 1) : wrap ? points.get(1) : p2;
 
             var startSecond = p1.second();
             var endSecond = p2.second();
@@ -99,9 +102,11 @@ public enum VectorInterpolator {
             var p1b = p1.bezier();
             var p2b = p2.bezier();
 
-            float xrt = p1b.x().rightTime(), xrv = p1b.x().rightValue(), xlt = p2b.x().leftTime(), xlv = p2b.x().leftValue();
-            float yrt = p1b.y().rightTime(), yrv = p1b.y().rightValue(), ylt = p2b.y().leftTime(), ylv = p2b.y().leftValue();
-            float zrt = p1b.z().rightTime(), zrv = p1b.z().rightValue(), zlt = p2b.z().leftTime(), zlv = p2b.z().leftValue();
+            var gap = endSecond - startSecond;
+
+            float xrt = handle(p1b.x().rightTime(), gap, 0, gap), xrv = p1b.x().rightValue(), xlt = handle(p2b.x().leftTime(), gap, -gap, 0), xlv = p2b.x().leftValue();
+            float yrt = handle(p1b.y().rightTime(), gap, 0, gap), yrv = p1b.y().rightValue(), ylt = handle(p2b.y().leftTime(), gap, -gap, 0), ylv = p2b.y().leftValue();
+            float zrt = handle(p1b.z().rightTime(), gap, 0, gap), zrv = p1b.z().rightValue(), zlt = handle(p2b.z().leftTime(), gap, -gap, 0), zlv = p2b.z().leftValue();
 
             float xBezierTime = bezierTime(a, xrt, xlt), yBezierTime = bezierTime(a, yrt, ylt), zBezierTime = bezierTime(a, zrt, zlt);
 
@@ -158,6 +163,22 @@ public enum VectorInterpolator {
      *
      * @return {@code false} for {@link #STEP}, otherwise {@code true}
      */
+    public KeyframeVector interpolate(List<KeyframePoint> points, int p2Index, float second, boolean loop) {
+        return interpolate(points, p2Index, second);
+    }
+
+    public static VectorInterpolator between(VectorInterpolator before, VectorInterpolator after) {
+        if (before == STEP) return STEP;
+        if (before == LINEAR && (after == LINEAR || after == STEP)) return LINEAR;
+        if (before == CATMULLROM || after == CATMULLROM) return CATMULLROM;
+        return before == BEZIER || after == BEZIER ? BEZIER : LINEAR;
+    }
+
+    // Blockbench stores handle times in seconds; the solver needs a fraction of the segment
+    private static float handle(float seconds, float gap, float min, float max) {
+        return gap <= 0 ? 0 : Math.clamp(seconds, min, max) / gap;
+    }
+
     public boolean isContinuous() {
         return true;
     }

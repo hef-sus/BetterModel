@@ -61,12 +61,23 @@ public record AnimationKeyframe(
         boolean rotationGlobal,
         int[] ticks
     ) {
+        return buildTicks(position, rotation, scale, rotationGlobal, ticks, false);
+    }
+
+    public static AnimationKeyframe buildTicks(
+        List<KeyframePoint> position,
+        List<KeyframePoint> rotation,
+        List<KeyframePoint> scale,
+        boolean rotationGlobal,
+        int[] ticks,
+        boolean loop
+    ) {
         var size = ticks.length;
         var delayTicks = new int[size];
         var skipInterpolation = new boolean[size];
-        var positionSampler = interpolatorFor(position);
-        var rotationSampler = interpolatorFor(rotation);
-        var scaleSampler = interpolatorFor(scale);
+        var positionSampler = interpolatorFor(position, loop);
+        var rotationSampler = interpolatorFor(rotation, loop);
+        var scaleSampler = interpolatorFor(scale, loop);
         var positions = channel(size, position);
         var rotations = channel(size, rotation);
         var scales = channel(size, scale);

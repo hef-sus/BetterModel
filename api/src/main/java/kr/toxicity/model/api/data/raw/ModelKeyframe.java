@@ -117,9 +117,9 @@ public record ModelKeyframe(
         var blendWeight = context.blendWeight();
         var vec = point().toVector(model);
         var handles = new KeyframePoint.BezierConfig(
-            Optional.ofNullable(bezierLeftTime).map(Float3::toVector).orElse(new Vector3f()),
+            Optional.ofNullable(bezierLeftTime).map(Float3::toVector).orElse(new Vector3f(-0.1F)),
             Optional.ofNullable(bezierLeftValue).map(Float3::toVector).map(bezier).orElse(new Vector3f()),
-            Optional.ofNullable(bezierRightTime).map(Float3::toVector).orElse(new Vector3f()),
+            Optional.ofNullable(bezierRightTime).map(Float3::toVector).orElse(new Vector3f(0.1F)),
             Optional.ofNullable(bezierRightValue).map(Float3::toVector).map(bezier).orElse(new Vector3f())
         );
         Function<KeyframeCompileContext, KeyframeVector> compile = ctx -> model.trySupply(

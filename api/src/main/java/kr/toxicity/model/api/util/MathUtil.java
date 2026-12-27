@@ -161,7 +161,10 @@ public final class MathUtil {
      */
     @Contract(pure = true)
     public static boolean isSimilar(Quaternionf a, Quaternionf b) {
-        return isSimilar(a, b, QUATERNION_COMPARISON_EPSILON);
+        // Component difference: the dot test treats rotations of about half a degree as equal
+        var same = abs(a.x - b.x) + abs(a.y - b.y) + abs(a.z - b.z) + abs(a.w - b.w);
+        var flipped = abs(a.x + b.x) + abs(a.y + b.y) + abs(a.z + b.z) + abs(a.w + b.w);
+        return Math.min(same, flipped) < QUATERNION_COMPARISON_EPSILON;
     }
 
     /**

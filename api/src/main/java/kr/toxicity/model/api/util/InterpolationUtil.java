@@ -7,6 +7,7 @@
 
 package kr.toxicity.model.api.util;
 
+import kr.toxicity.model.api.util.interpolator.VectorInterpolator;
 import kr.toxicity.model.api.animation.keyframe.KeyframePoint;
 import kr.toxicity.model.api.animation.keyframe.KeyframeVector;
 import org.jetbrains.annotations.ApiStatus;
@@ -59,6 +60,10 @@ public final class InterpolationUtil {
      * @return a sampler that supplies a vector and a display interpolation flag
      */
     public static VectorPointBuilder interpolatorFor(List<KeyframePoint> vectors) {
+        return interpolatorFor(vectors, false);
+    }
+
+    public static VectorPointBuilder interpolatorFor(List<KeyframePoint> vectors, boolean loop) {
         var last = vectors.isEmpty() ? KeyframePoint.EMPTY : vectors.getLast();
         return vectors.size() < 2 ? second -> new VectorResult(last.vector(second)) : second -> {
             if (second > last.second()) return new VectorResult(last.vector(second), !last.isContinuous());
@@ -77,7 +82,9 @@ public final class InterpolationUtil {
             var p2 = vectors.get(i);
             var endSecond = p2.second();
             return new VectorResult(
-                second == endSecond ? p2.vector() : p1.interpolator().interpolate(vectors, i, second),
+                second == endSecond ? p2.vector()
+                    : i == 0 ? p2.vector(second)
+                    : VectorInterpolator.between(p1.interpolator(), p2.interpolator()).interpolate(vectors, i, second, loop),
                 !p1.isContinuous() && second == floorTick(endSecond)
             );
         };

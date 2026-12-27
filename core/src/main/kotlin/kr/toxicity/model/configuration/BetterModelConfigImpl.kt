@@ -78,6 +78,7 @@ internal class BetterModelConfigImpl(
         else -> MountControllers.WALK
     }
     private val lerpFrameTime = yaml.getInt("lerp-frame-time")
+    private val interpolationSmoothing = yaml.getInt("interpolation-smoothing", 1).coerceIn(0, 5)
     private val cancelPlayerModelInventory = yaml.getBoolean("cancel-player-model-inventory")
     private val playerHideDelay = yaml.getLong("player-hide-delay").coerceAtLeast(1L)
     private val enableStrictLoading = yaml.getBoolean("enable-strict-loading")
@@ -100,6 +101,7 @@ internal class BetterModelConfigImpl(
     override fun versionCheck(): Boolean = versionCheck
     override fun defaultMountController(): MountController = defaultMountController
     override fun lerpFrameTime(): Int = lerpFrameTime
+    override fun interpolationSmoothing(): Int = interpolationSmoothing
     override fun cancelPlayerModelInventory(): Boolean = cancelPlayerModelInventory
     override fun playerHideDelay(): Long = playerHideDelay
     override fun enableStrictLoading(): Boolean = enableStrictLoading

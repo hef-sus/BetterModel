@@ -179,7 +179,8 @@ public sealed interface AnimationIterator<T extends Timed> extends Iterator<T> {
 
         @Override
         public T next() {
-            if (index >= keyframe.size()) index = 0;
+            // The frame at 0s repeats the last pose, so skip it when wrapping around
+            if (index >= keyframe.size()) index = keyframe.size() > 1 && keyframe.get(0).tick() <= 0 ? 1 : 0;
             return keyframe.get(index++);
         }
 

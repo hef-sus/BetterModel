@@ -99,7 +99,11 @@ default-mount-controller: walk
 
 # The time in ticks between inserted keyframes for smooth interpolation (lerp).
 # Lower values result in smoother but potentially more resource-intensive animations.
-lerp-frame-time: 3
+# 1 = a frame every tick, which follows Blockbench curves most closely.
+lerp-frame-time: 1
+
+# Extra ticks added to client-side interpolation to hide late packets. 0 disables it.
+interpolation-smoothing: 1
 
 # Prevents players from swapping hotbar slots if they have a custom player model or animation active.
 cancel-player-model-inventory: false

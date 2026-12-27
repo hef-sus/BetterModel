@@ -189,6 +189,14 @@ public interface BetterModelConfig {
     boolean cancelPlayerModelInventory();
 
     /**
+     * Extra ticks added to client-side interpolation to hide late packets.
+     * @return ticks, 0 to disable
+     */
+    default int interpolationSmoothing() {
+        return 1;
+    }
+
+    /**
      * Returns the delay in ticks before hiding a player's model after they become invisible.
      *
      * @return the hide delay

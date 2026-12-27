@@ -97,7 +97,7 @@ class AnimationGeneratorTest {
         AnimationGenerator.insertLerpFrame(ticks, 0);
         assertArrayEquals(new int[]{0, 6, 13}, ticks.toIntArray());
         AnimationGenerator.insertLerpFrame(ticks, 3);
-        assertArrayEquals(new int[]{0, 6, 9, 13}, ticks.toIntArray());
+        assertArrayEquals(new int[]{0, 3, 6, 9, 12, 13}, ticks.toIntArray());
 
         var start = 1_000_000;
         var rotation = List.of(

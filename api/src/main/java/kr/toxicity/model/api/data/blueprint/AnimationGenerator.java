@@ -61,13 +61,22 @@ public final class AnimationGenerator {
         List<BlueprintElement> children,
         Map<BoneName, BlueprintAnimator.AnimatorData> pointMap
     ) {
+        return generateTicks(lengthTicks, children, pointMap, false);
+    }
+
+    public static @Unmodifiable Map<BoneName, BlueprintAnimator> generateTicks(
+        int lengthTicks,
+        List<BlueprintElement> children,
+        Map<BoneName, BlueprintAnimator.AnimatorData> pointMap,
+        boolean loop
+    ) {
         var ticks = new IntAVLTreeSet();
         ticks.add(0);
         ticks.add(lengthTicks);
         for (var data : pointMap.values()) {
             data.allPoints().forEach(point -> ticks.add(point.tick()));
         }
-        var generator = new AnimationGenerator(children, pointMap);
+        var generator = new AnimationGenerator(children, pointMap, loop);
         insertLerpFrame(ticks, BetterModel.config().lerpFrameTime());
         generator.interpolateRotation(ticks);
         generator.interpolateStep(ticks);
@@ -77,7 +86,7 @@ public final class AnimationGenerator {
             BlueprintAnimator.AnimatorData::name,
             data -> new BlueprintAnimator(
                 data.name(),
-                AnimationKeyframe.buildTicks(data.position(), data.rotation(), data.scale(), data.rotationGlobal(), sampleTicks)
+                AnimationKeyframe.buildTicks(data.position(), data.rotation(), data.scale(), data.rotationGlobal(), sampleTicks, loop)
             )
         );
     }
@@ -86,25 +95,34 @@ public final class AnimationGenerator {
         List<BlueprintElement> children,
         Map<BoneName, BlueprintAnimator.AnimatorData> pointMap
     ) {
-        addBones(children, -1, pointMap);
+        this(children, pointMap, false);
+    }
+
+    private AnimationGenerator(
+        List<BlueprintElement> children,
+        Map<BoneName, BlueprintAnimator.AnimatorData> pointMap,
+        boolean loop
+    ) {
+        addBones(children, -1, pointMap, loop);
     }
 
     private void addBones(
         List<BlueprintElement> children,
         int parent,
-        Map<BoneName, BlueprintAnimator.AnimatorData> pointMap
+        Map<BoneName, BlueprintAnimator.AnimatorData> pointMap,
+        boolean loop
     ) {
         for (var element : children) {
             if (!(element instanceof BlueprintElement.Group group)) continue;
             var data = pointMap.get(group.name());
             var rotation = data == null || data.rotation().isEmpty()
                 ? null
-                : interpolatorFor(data.rotation());
+                : interpolatorFor(data.rotation(), loop);
             var bind = group.rotation().toVector();
             var inherited = data != null && data.rotationGlobal() ? -1 : parent;
             var index = bones.size();
             bones.add(new Bone(inherited, data, bind, toQuaternion(bind), rotation));
-            addBones(group.children(), index, pointMap);
+            addBones(group.children(), index, pointMap, loop);
         }
     }
 
@@ -297,7 +315,7 @@ public final class AnimationGenerator {
         var previousTick = 0;
         for (int endTick : ticks.toIntArray()) {
             // Check the remaining gap before advancing so the next tick cannot overflow.
-            while (previousTick < endTick && endTick - previousTick - intervalTicks > intervalTicks) {
+            while (previousTick < endTick && endTick - previousTick > intervalTicks) {
                 previousTick += intervalTicks;
                 ticks.add(previousTick);
             }

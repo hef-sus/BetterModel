@@ -99,7 +99,7 @@ public record ModelAnimation(
                 .filter(ModelAnimator::isAvailable)
                 .map(a -> buildAnimationData(ctx, a)),
             BlueprintAnimator.AnimatorData::name
-        ));
+        ), loop() == AnimationIterator.Type.LOOP);
         return new BlueprintAnimation(
             name(),
             loop(),
