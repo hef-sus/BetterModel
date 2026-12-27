@@ -22,8 +22,7 @@ jobs:
       - name: Build Paper jar
         run: |
           chmod +x gradlew
-          ./gradlew :platform:paper:build --stacktrace
-
+          ./gradlew :platform:bettermodel-paper:build --stacktrace
       - name: Upload jar
         uses: actions/upload-artifact@v4
         with:
