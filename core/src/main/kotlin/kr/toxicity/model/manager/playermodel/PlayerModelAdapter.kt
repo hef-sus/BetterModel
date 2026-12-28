@@ -78,6 +78,12 @@ internal class PlayerModelAdapter private constructor(
             snapshot.model.resources().forEach { resource ->
                 assets.add(resource.path(), resource.size().toLong(), resource::bytes)
             }
+            // Hides empty skin pixels. The shader is copied from 26.3, so other versions must not get it.
+            if (target == "26.3" || target.startsWith("26.3.")) {
+                PLATFORM.getResource("skin_item.vsh")?.use { it.readBytes() }?.let { bytes ->
+                    assets.add("assets/minecraft/shaders/core/item.vsh", bytes.size.toLong()) { bytes }
+                }
+            }
             return snapshot
         }
 
