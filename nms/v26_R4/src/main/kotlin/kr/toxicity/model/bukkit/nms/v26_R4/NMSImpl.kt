@@ -9,6 +9,10 @@ package kr.toxicity.model.bukkit.nms.v26_R4
 
 import ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup
 import com.mojang.authlib.GameProfile
+import net.minecraft.world.item.component.ResolvableProfile
+import com.mojang.authlib.properties.PropertyMap
+import com.mojang.authlib.properties.Property
+import com.google.common.collect.ImmutableMultimap
 import io.netty.channel.ChannelDuplexHandler
 import io.netty.channel.ChannelHandlerContext
 import io.netty.channel.ChannelPromise
@@ -345,7 +349,7 @@ class NMSImpl : NMS {
                 CustomModelData(it.floats, it.flags, it.strings, it.colors
                     .run {
                         if (rgb == 0xFFFFFF) this else map { color ->
-                            ARGB.multiply(color, rgb) and 0xFFFFFF
+                            if (color and 0xFFFFFF == 0x010203) color else ARGB.multiply(color, rgb) and 0xFFFFFF
                         }
                     }
                     .ifEmpty { listOf(rgb) })
@@ -394,6 +398,19 @@ class NMSImpl : NMS {
             set(DataComponents.CUSTOM_MODEL_DATA, CustomModelData(floats, flags, strings, colors))
             set(DataComponents.ITEM_MODEL, Identifier.parse(model))
             TransformedItemStack.of(asBukkit().wrap())
+        }
+    }
+
+    override fun createSkinHead(model: String, textures: String): PlatformItemStack {
+        val profile = GameProfile(
+            UUID.nameUUIDFromBytes(textures.toByteArray()),
+            "",
+            PropertyMap(ImmutableMultimap.of("textures", Property("textures", textures)))
+        )
+        return VanillaItemStack(Items.PLAYER_HEAD).run {
+            set(DataComponents.PROFILE, ResolvableProfile.createResolved(profile))
+            set(DataComponents.ITEM_MODEL, Identifier.parse(model))
+            asBukkit().wrap()
         }
     }
 

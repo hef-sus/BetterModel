@@ -330,6 +330,7 @@ public final class RenderedBone implements BoneEventHandler {
                 if (this.itemStack == itemStack) return false;
                 this.itemStack = itemStack;
                 if (display != null) display.invisible(itemStack.isAir());
+                resendTransformation();
                 return applyItem();
             }
         }
@@ -388,7 +389,8 @@ public final class RenderedBone implements BoneEventHandler {
     public boolean rotate(ModelRotation rotation, PacketBundler bundler) {
         this.rotation = rotation;
         if (display != null) {
-            display.rotate(rotation, bundler);
+            // A pitched display would tilt the height offset that the skin shader reads
+            display.rotate(isSkinHead() ? new ModelRotation(0, rotation.y()) : rotation, bundler);
             return true;
         }
         return false;
@@ -589,10 +591,21 @@ public final class RenderedBone implements BoneEventHandler {
                 if (this.tint == tint) return false;
                 this.previousTint = this.tint;
                 this.tint = tint;
+                resendTransformation();
                 return applyItem();
             }
         }
         return false;
+    }
+
+    /** Whether this bone shows a skin limb drawn as a player head, see the skin shader. */
+    private boolean isSkinHead() {
+        return itemStack.position().y <= -512F;
+    }
+
+    private void resendTransformation() {
+        globalState.resend.set(true);
+        perPlayerState.values().forEach(state -> state.resend.set(true));
     }
 
     private boolean applyItem() {
@@ -823,6 +836,8 @@ public final class RenderedBone implements BoneEventHandler {
         private boolean skipInterpolation = false;
         private final AtomicBoolean updateAfter = new AtomicBoolean();
         private final AtomicBoolean updateCurrent = new AtomicBoolean();
+        private final AtomicBoolean resend = new AtomicBoolean();
+        private float sentShift;
 
         //Caches
         private final Vector3f positionCache = new Vector3f(), scaleCache = new Vector3f();
@@ -875,6 +890,7 @@ public final class RenderedBone implements BoneEventHandler {
                     consumer.accept(uuid);
                 }
             }) || firstTick;
+            result |= resend.getAndSet(false);
             if (result && updateAfter.compareAndSet(false, true)) {
                 lock.accessToWriteLock(() -> before.set(current));
                 updateCurrent.set(true);
@@ -903,15 +919,22 @@ public final class RenderedBone implements BoneEventHandler {
             var movement = lock.accessToWriteLock(() -> current.set(after));
             if (transformer == null) return;
             var mul = scale.getAsFloat();
+            var skinHead = isSkinHead();
+            // Heads can't be tinted, so a tinted limb moves 32 parts further down and the shader turns it red
+            var hurt = skinHead && tint != 0xFFFFFF ? -32 * 1024F : 0F;
+            var shift = skinHead ? itemStack.position().y + hurt : 0F;
+            // Never interpolate between two parts, the limb would pass through other part numbers
+            var duration = shift == sentShift ? interpolationDuration() : 0;
+            sentShift = shift;
             transformer.transform(
-                interpolationDuration(),
+                duration,
                 MathUtil.fma(
                     itemStack.offset().rotate(movement.rotation(), positionCache)
                         .add(movement.position())
                         .add(root.group.getPosition()),
                     mul,
                     itemStack.position()
-                ).add(defaultPosition.get()),
+                ).add(defaultPosition.get()).add(0, hurt, 0),
                 movement.scale()
                     .mul(itemStack.scale(), scaleCache)
                     .mul(mul)

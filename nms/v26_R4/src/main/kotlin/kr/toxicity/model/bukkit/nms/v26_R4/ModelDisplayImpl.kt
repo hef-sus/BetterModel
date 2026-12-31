@@ -107,7 +107,7 @@ internal class ModelDisplayImpl(
     override fun sendPosition(adapter: BaseEntity, bundler: PacketBundler) {
         val handle = adapter.handle() as Entity
         if (oldPos.distanceSquared(pos) < 1e-8) return
-        display.moveTo(handle.x, handle.y, handle.z, handle.yRot, handle.xRot)
+        display.moveTo(handle.x, handle.y, handle.z, handle.yRot, display.xRot)
         bundler += ClientboundEntityPositionSyncPacket.of(display)
     }
 

@@ -84,6 +84,18 @@ internal class PlayerModelAdapter private constructor(
                     assets.add("assets/minecraft/shaders/core/item.vsh", bytes.size.toLong()) { bytes }
                 }
             }
+            // Skin limbs as player heads. The shader is also a copy of 26.3.
+            val entity = if (target == "26.3" || target.startsWith("26.3.")) {
+                PLATFORM.getResource("skin_entity.vsh")?.use { it.readBytes() }
+            } else null
+            if (entity != null) {
+                assets.add("assets/minecraft/shaders/core/entity.vsh", entity.size.toLong()) { entity }
+                SkinHeads.resources(CONFIG.namespace()).forEach { (path, json) ->
+                    val bytes = json.toByteArray()
+                    assets.add(path, bytes.size.toLong()) { bytes }
+                }
+            }
+            SkinHeads.active = entity != null
             return snapshot
         }
 

@@ -32,6 +32,7 @@ import kr.toxicity.model.api.util.TransformedItemStack
 import kr.toxicity.model.manager.playermodel.EncodedSkin
 import kr.toxicity.model.manager.playermodel.Equipment
 import kr.toxicity.model.manager.playermodel.PlayerModelAdapter
+import kr.toxicity.model.manager.playermodel.SkinHeads
 import kr.toxicity.model.manager.playermodel.validateKeys
 import kr.toxicity.model.util.*
 import org.joml.Vector3f
@@ -223,6 +224,7 @@ object SkinManagerImpl : SkinManager, GlobalManager {
                     overrides?.boots.orFallback(armor::boots)
                 )
             } else null
+            if (limb != PlayerLimb.CAPE && equipment == null) headItem(limb)?.let { return it }
             val data = part(snapshot, limb, parts, equipment) ?: return TransformedItemStack.empty()
             val item = PLATFORM.nms().createSkinItem(
                 data.itemModel().toString(),
@@ -234,6 +236,15 @@ object SkinManagerImpl : SkinManager, GlobalManager {
             return if (limb == PlayerLimb.CAPE && overrides?.chestplate.orFallback { armor?.chestplate() } != null) {
                 item.offset(Vector3f(0F, 0F, -1F / 16F))
             } else item
+        }
+
+        /** The fast path: two cubes textured by the client. Null when this skin or server can't use it. */
+        private fun headItem(limb: PlayerLimb): TransformedItemStack? {
+            val textures = profile.skin()
+            if (!SkinHeads.active || textures.raw.isEmpty() || textures.skin == null) return null
+            val model = SkinHeads.model(CONFIG.namespace(), limb, textures.slim) ?: return null
+            val item = PLATFORM.nms().createSkinHead(model, textures.raw) ?: return null
+            return TransformedItemStack.of(Vector3f(0F, SkinHeads.shift(limb, textures.slim), 0F), Vector3f(), Vector3f(1F), item)
         }
 
         @Synchronized

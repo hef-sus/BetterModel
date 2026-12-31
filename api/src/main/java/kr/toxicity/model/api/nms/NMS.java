@@ -243,6 +243,17 @@ public interface NMS {
     TransformedItemStack createSkinItem(String model, List<Float> floats, List<Boolean> flags, List<String> strings, List<Integer> colors);
 
     /**
+     * Creates a player head with the given skin, for limbs drawn straight from the skin texture.
+     *
+     * @param model the item model
+     * @param textures the Base64 textures property of the skin
+     * @return the item, or null when this server version does not support it
+     */
+    default @Nullable PlatformItemStack createSkinHead(String model, String textures) {
+        return null;
+    }
+
+    /**
      * Checks if the server is in online mode (either natively or via proxy).
      *
      * @return true if online mode, false otherwise
