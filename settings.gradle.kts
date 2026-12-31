@@ -18,16 +18,11 @@ buildscript {
 plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
     id("net.fabricmc.fabric-loom-repositories") version "1.20-SNAPSHOT"
-    id("net.neoforged.moddev.repositories") version "2.0.151"
+    id("net.neoforged.moddev.repositories") version "2.0.152"
 }
 
 dependencyResolutionManagement {
     repositories {
-        // TODO Remove with the temporary Cloud Fabric build for 26.4.1.
-        exclusiveContent {
-            forRepository { flatDir { dirs("platform/fabric/libs") } }
-            filter { includeModule("local", "cloud-fabric") }
-        }
         mavenCentral()
         maven("https://repo.papermc.io/repository/maven-public/")
         maven("https://maven.fabricmc.net/")
