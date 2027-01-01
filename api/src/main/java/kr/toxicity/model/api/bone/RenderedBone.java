@@ -96,6 +96,9 @@ public final class RenderedBone implements BoneEventHandler {
     private BoneItemMapper itemMapper;
     private volatile int previousTint = INITIAL_TINT_VALUE, tint = INITIAL_TINT_VALUE;
     private volatile TransformedItemStack itemStack;
+    // Height that tells the skin shader which body part a limb is. Kept apart from the item's
+    // position, so a translation set through the API is added to it instead of replacing it.
+    private volatile float skinShift;
 
     //Animation
     private final BoneStateHandler globalState;
@@ -132,7 +135,7 @@ public final class RenderedBone implements BoneEventHandler {
         this.textureModelData = group.textureModelData().copy();
         itemMapper = group.getItemMapper();
         root = parent != null ? parent.root : this;
-        this.itemStack = itemMapper.apply(renderContext, group.getItemStack());
+        assignItem(itemMapper.apply(renderContext, group.getItemStack()));
         this.dummyBone = group.getItemStack().isAir() && itemMapper == BoneItemMapper.EMPTY;
         defaultFrame = movement;
         children = childrenMapper.apply(this);
@@ -328,7 +331,7 @@ public final class RenderedBone implements BoneEventHandler {
         if (this.itemStack != itemStack && predicate.test(this)) {
             synchronized (itemLock) {
                 if (this.itemStack == itemStack) return false;
-                this.itemStack = itemStack;
+                assignItem(itemStack);
                 if (display != null) display.invisible(itemStack.isAir());
                 resendTransformation();
                 return applyItem();
@@ -600,7 +603,24 @@ public final class RenderedBone implements BoneEventHandler {
 
     /** Whether this bone shows a skin limb drawn as a player head, see the skin shader. */
     private boolean isSkinHead() {
-        return itemStack.position().y <= -512F;
+        return skinShift < 0F;
+    }
+
+    private void assignItem(TransformedItemStack next) {
+        var position = next.position();
+        if (position.y <= -512F) {
+            // a new skin limb: split its part height off the position
+            skinShift = Math.round(position.y / 1024F) * 1024F;
+            next = TransformedItemStack.of(
+                new Vector3f(position).sub(0F, skinShift, 0F),
+                next.offset(),
+                next.scale(),
+                next.itemStack()
+            );
+        } else if (itemStack == null || !itemStack.itemStack().equals(next.itemStack())) {
+            skinShift = 0F;
+        }
+        itemStack = next;
     }
 
     private void resendTransformation() {
@@ -922,7 +942,7 @@ public final class RenderedBone implements BoneEventHandler {
             var skinHead = isSkinHead();
             // Heads can't be tinted, so a tinted limb moves 32 parts further down and the shader turns it red
             var hurt = skinHead && tint != 0xFFFFFF ? -32 * 1024F : 0F;
-            var shift = skinHead ? itemStack.position().y + hurt : 0F;
+            var shift = skinShift + hurt;
             // Never interpolate between two parts, the limb would pass through other part numbers
             var duration = shift == sentShift ? interpolationDuration() : 0;
             sentShift = shift;
@@ -934,7 +954,7 @@ public final class RenderedBone implements BoneEventHandler {
                         .add(root.group.getPosition()),
                     mul,
                     itemStack.position()
-                ).add(defaultPosition.get()).add(0, hurt, 0),
+                ).add(defaultPosition.get()).add(0, shift, 0),
                 movement.scale()
                     .mul(itemStack.scale(), scaleCache)
                     .mul(mul)
