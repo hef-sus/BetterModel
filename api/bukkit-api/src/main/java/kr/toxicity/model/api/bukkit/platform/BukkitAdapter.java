@@ -47,6 +47,8 @@ public final class BukkitAdapter implements PlatformAdapter {
      */
     @Contract(value = "_ -> new", pure = true)
     public static PlatformEntity adapt(Entity entity) {
+        // Callers often hold a player (or NPC) as a plain Entity, which would lose its skin
+        if (entity instanceof Player player) return new BukkitPlayer(player);
         return new BukkitEntity(entity);
     }
 
@@ -59,6 +61,7 @@ public final class BukkitAdapter implements PlatformAdapter {
      */
     @Contract(value = "_ -> new", pure = true)
     public static PlatformLivingEntity adapt(LivingEntity livingEntity) {
+        if (livingEntity instanceof Player player) return new BukkitPlayer(player);
         return new BukkitLivingEntity(livingEntity);
     }
 

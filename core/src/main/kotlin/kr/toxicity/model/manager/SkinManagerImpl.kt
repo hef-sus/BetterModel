@@ -245,10 +245,11 @@ object SkinManagerImpl : SkinManager, GlobalManager {
             // No skin at all means the default one. A skin without a texture property keeps the pixel method.
             val isDefault = textures.skin == null
             if (!isDefault && textures.raw.isEmpty()) return null
-            // The default skin uses the same items with no profile, so the client draws its own default skin
-            val model = SkinHeads.model(CONFIG.namespace(), limb, textures.slim, false) ?: return null
+            // The default skin uses the same items with no profile. The client then draws a slim skin.
+            val slim = isDefault || textures.slim
+            val model = SkinHeads.model(CONFIG.namespace(), limb, slim, false) ?: return null
             val item = PLATFORM.nms().createSkinHead(model, textures.raw) ?: return null
-            return TransformedItemStack.of(Vector3f(0F, SkinHeads.shift(limb, textures.slim), 0F), Vector3f(), Vector3f(1F), item)
+            return TransformedItemStack.of(Vector3f(0F, SkinHeads.shift(limb, slim), 0F), Vector3f(), Vector3f(1F), item)
         }
 
         @Synchronized
