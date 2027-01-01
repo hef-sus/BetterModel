@@ -49,54 +49,10 @@ layout(location = 7) out vec2 texCoordGlint;
 
 // Skin limbs: a player head shifted down 1024 blocks per part is drawn at its real
 // position and takes its texture from that body part.
-// Faces in order: down, up, west, north, east, south. Rects are x, y, width, height in skin pixels.
-const vec4 HEAD[6] = vec4[6](vec4(8,0,8,8), vec4(16,0,8,8), vec4(0,8,8,8), vec4(8,8,8,8), vec4(16,8,8,8), vec4(24,8,8,8));
-// Per part: skin box u, v and outer layer offset
-const vec4 BOX[15] = vec4[15](
-    vec4(16,16,0,16),
-    vec4(16,16,0,16),
-    vec4(16,16,0,16),
-    vec4(40,16,0,16),
-    vec4(40,16,0,16),
-    vec4(32,48,16,0),
-    vec4(32,48,16,0),
-    vec4(0,16,0,16),
-    vec4(0,16,0,16),
-    vec4(16,48,-16,0),
-    vec4(16,48,-16,0),
-    vec4(40,16,0,16),
-    vec4(40,16,0,16),
-    vec4(32,48,16,0),
-    vec4(32,48,16,0));
-// Per part: box width, depth, first row used, number of rows
-const vec4 SIZE[15] = vec4[15](
-    vec4(8,4,0,4),
-    vec4(8,4,4,4),
-    vec4(8,4,8,4),
-    vec4(4,4,0,6),
-    vec4(4,4,6,6),
-    vec4(4,4,0,6),
-    vec4(4,4,6,6),
-    vec4(4,4,0,6),
-    vec4(4,4,6,6),
-    vec4(4,4,0,6),
-    vec4(4,4,6,6),
-    vec4(3,4,0,6),
-    vec4(3,4,6,6),
-    vec4(3,4,0,6),
-    vec4(3,4,6,6));
-
-vec4 faceRect(int face, vec2 o, vec4 s) {
-    float w = s.x, d = s.y, top = o.y + d + s.z, h = s.w;
-    if (face == 0) return vec4(o.x + d, o.y, w, d);
-    if (face == 1) return vec4(o.x + d + w, o.y, w, d);
-    if (face == 2) return vec4(o.x, top, d, h);
-    if (face == 3) return vec4(o.x + d, top, w, h);
-    if (face == 4) return vec4(o.x + d + w, top, d, h);
-    return vec4(o.x + 2.0 * d + w, top, w, h);
-}
+layout(location = 8) flat out int skinPart;
 
 void main() {
+    skinPart = 0;
     vec3 position = Position;
     vec2 uv = UV0;
     int part = max(int(floor(-Position.y / 1024.0 + 0.5)), 0);
@@ -110,13 +66,7 @@ void main() {
     }
     if (part >= 1 && part <= 15) {
         position.y += 1024.0 * float(part);
-        int face = (gl_VertexIndex / 4) % 6;
-        int layer = (gl_VertexIndex / 24) % 2; // 0 = skin, 1 = outer layer
-        vec4 from = HEAD[face];
-        vec4 box = BOX[part - 1];
-        vec4 to = faceRect(face, box.xy, SIZE[part - 1]);
-        vec2 f = (UV0 * 64.0 - from.xy - vec2(32.0 * layer, 0.0)) / from.zw;
-        uv = (to.xy + box.zw * float(layer) + f * to.zw) / 64.0;
+        skinPart = part; // the fragment shader picks the texture
     }
 
     gl_Position = ProjMat * ModelViewMat * vec4(position, 1.0);

@@ -90,6 +90,9 @@ internal class PlayerModelAdapter private constructor(
             } else null
             if (entity != null) {
                 assets.add("assets/minecraft/shaders/core/entity.vsh", entity.size.toLong()) { entity }
+                PLATFORM.getResource("skin_entity.fsh")?.use { it.readBytes() }?.let { fragment ->
+                    assets.add("assets/minecraft/shaders/core/entity.fsh", fragment.size.toLong()) { fragment }
+                }
                 SkinHeads.resources(CONFIG.namespace()).forEach { (path, json) ->
                     val bytes = json.toByteArray()
                     assets.add(path, bytes.size.toLong()) { bytes }
