@@ -70,41 +70,8 @@ vec4 calculateFinalColor(vec4 color) {
 }
 
 layout(location = 8) flat in int skinPart;
-
-// Per part: skin box u, v and outer layer offset
-const vec4 BOX[15] = vec4[15](
-    vec4(16,16,0,16),
-    vec4(16,16,0,16),
-    vec4(16,16,0,16),
-    vec4(40,16,0,16),
-    vec4(40,16,0,16),
-    vec4(32,48,16,0),
-    vec4(32,48,16,0),
-    vec4(0,16,0,16),
-    vec4(0,16,0,16),
-    vec4(16,48,-16,0),
-    vec4(16,48,-16,0),
-    vec4(40,16,0,16),
-    vec4(40,16,0,16),
-    vec4(32,48,16,0),
-    vec4(32,48,16,0));
-// Per part: box width, depth, first row used, number of rows
-const vec4 SIZE[15] = vec4[15](
-    vec4(8,4,0,4),
-    vec4(8,4,4,4),
-    vec4(8,4,8,4),
-    vec4(4,4,0,6),
-    vec4(4,4,6,6),
-    vec4(4,4,0,6),
-    vec4(4,4,6,6),
-    vec4(4,4,0,6),
-    vec4(4,4,6,6),
-    vec4(4,4,0,6),
-    vec4(4,4,6,6),
-    vec4(3,4,0,6),
-    vec4(3,4,6,6),
-    vec4(3,4,0,6),
-    vec4(3,4,6,6));
+layout(location = 9) flat in vec4 skinBox;
+layout(location = 10) flat in vec4 skinSize;
 
 // Turns a player head UV into the same spot on this part's box.
 // The face comes from where the UV lies on the head, so vertex order doesn't matter.
@@ -115,8 +82,8 @@ vec2 skinLimbUV(vec2 uv) {
     ivec2 cell = ivec2(floor(pixel / 8.0));
     vec2 f = fract(pixel / 8.0);
 
-    vec4 box = BOX[skinPart - 1];
-    vec4 size = SIZE[skinPart - 1];
+    vec4 box = skinBox;
+    vec4 size = skinSize;
     vec2 o = box.xy + box.zw * layer;
     float w = size.x, d = size.y, top = o.y + d + size.z, h = size.w;
 
@@ -136,11 +103,19 @@ vec2 skinLimbUV(vec2 uv) {
 }
 
 void main() {
-    vec2 skinUV = skinPart > 0 ? skinLimbUV(texCoord0) : texCoord0;
-    vec4 color = texture(Sampler0, skinUV);
-    if (skinPart > 0 && color.a == 0.0) {
-        discard;
+    vec2 skinUV = texCoord0;
+    if (skinPart > 0) {
+        // Only cutout pipelines discard anyway, so solid entities keep early depth testing
+        #ifdef ALPHA_CUTOUT
+        if (!gl_FrontFacing) {
+            discard; // lets a camera inside a body part see out
+        }
+        #endif
+        if (skinPart < 16) {
+            skinUV = skinLimbUV(texCoord0); // 16 is the head, which keeps its own texture
+        }
     }
+    vec4 color = texture(Sampler0, skinUV);
 
     #ifdef OIT_ADDITIVE
     color.a = min(0.99, color.a);

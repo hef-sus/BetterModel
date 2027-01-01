@@ -50,9 +50,49 @@ layout(location = 7) out vec2 texCoordGlint;
 // Skin limbs: a player head shifted down 1024 blocks per part is drawn at its real
 // position and takes its texture from that body part.
 layout(location = 8) flat out int skinPart;
+layout(location = 9) flat out vec4 skinBox;
+layout(location = 10) flat out vec4 skinSize;
+
+// Per part: skin box u, v and outer layer offset
+const vec4 BOX[15] = vec4[15](
+    vec4(16,16,0,16),
+    vec4(16,16,0,16),
+    vec4(16,16,0,16),
+    vec4(40,16,0,16),
+    vec4(40,16,0,16),
+    vec4(32,48,16,0),
+    vec4(32,48,16,0),
+    vec4(0,16,0,16),
+    vec4(0,16,0,16),
+    vec4(16,48,-16,0),
+    vec4(16,48,-16,0),
+    vec4(40,16,0,16),
+    vec4(40,16,0,16),
+    vec4(32,48,16,0),
+    vec4(32,48,16,0));
+// Per part: box width, depth, first row used, number of rows
+const vec4 SIZE[15] = vec4[15](
+    vec4(8,4,0,4),
+    vec4(8,4,4,4),
+    vec4(8,4,8,4),
+    vec4(4,4,0,6),
+    vec4(4,4,6,6),
+    vec4(4,4,0,6),
+    vec4(4,4,6,6),
+    vec4(4,4,0,6),
+    vec4(4,4,6,6),
+    vec4(4,4,0,6),
+    vec4(4,4,6,6),
+    vec4(3,4,0,6),
+    vec4(3,4,6,6),
+    vec4(3,4,0,6),
+    vec4(3,4,6,6));
+
 
 void main() {
     skinPart = 0;
+    skinBox = vec4(0.0);
+    skinSize = vec4(0.0);
     vec3 position = Position;
     vec2 uv = UV0;
     int part = max(int(floor(-Position.y / 1024.0 + 0.5)), 0);
@@ -63,10 +103,13 @@ void main() {
     }
     if (part == 16) {
         position.y += 1024.0 * 16.0; // the head keeps its own texture
+        skinPart = 16;
     }
     if (part >= 1 && part <= 15) {
         position.y += 1024.0 * float(part);
         skinPart = part; // the fragment shader picks the texture
+        skinBox = BOX[part - 1];
+        skinSize = SIZE[part - 1];
     }
 
     gl_Position = ProjMat * ModelViewMat * vec4(position, 1.0);
