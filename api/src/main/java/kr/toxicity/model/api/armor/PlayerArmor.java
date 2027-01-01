@@ -15,6 +15,31 @@ import org.jetbrains.annotations.Nullable;
 public interface PlayerArmor {
 
     /**
+     * No armor. Kept because addons built against older versions link to this field.
+     */
+    PlayerArmor EMPTY = new PlayerArmor() {
+        @Override
+        public @Nullable ArmorItem helmet() {
+            return null;
+        }
+
+        @Override
+        public @Nullable ArmorItem chestplate() {
+            return null;
+        }
+
+        @Override
+        public @Nullable ArmorItem leggings() {
+            return null;
+        }
+
+        @Override
+        public @Nullable ArmorItem boots() {
+            return null;
+        }
+    };
+
+    /**
      * Gets helmet
      * @return helmet
      */
