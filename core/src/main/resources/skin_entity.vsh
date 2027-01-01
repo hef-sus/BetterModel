@@ -95,18 +95,32 @@ void main() {
     skinSize = vec4(0.0);
     vec3 position = Position;
     vec2 uv = UV0;
-    int part = max(int(floor(-Position.y / 1024.0 + 0.5)), 0);
+    // The shift points down in the world, or down the screen on a center billboard
+    vec3 up = vec3(0.0, 1.0, 0.0);
+    float depth = -Position.y;
+    if (dot(Position, Position) > 512.0 * 512.0) { // normal entities skip this
+        vec3 cameraUp = transpose(mat3(ModelViewMat)) * up;
+        float screenDepth = -dot(Position, cameraUp);
+        vec3 inWorld = Position + up * (floor(depth / 1024.0 + 0.5) * 1024.0);
+        vec3 onScreen = Position + cameraUp * (floor(screenDepth / 1024.0 + 0.5) * 1024.0);
+        // the right one brings the vertex back near the camera
+        if (dot(onScreen, onScreen) < dot(inWorld, inWorld)) {
+            up = cameraUp;
+            depth = screenDepth;
+        }
+    }
+    int part = max(int(floor(depth / 1024.0 + 0.5)), 0);
     bool hurt = part > 32 && part <= 48;
     if (hurt) {
         part -= 32;
-        position.y += 1024.0 * 32.0;
+        position += up * (1024.0 * 32.0);
     }
     if (part == 16) {
-        position.y += 1024.0 * 16.0; // the head keeps its own texture
+        position += up * (1024.0 * 16.0); // the head keeps its own texture
         skinPart = 16;
     }
     if (part >= 1 && part <= 15) {
-        position.y += 1024.0 * float(part);
+        position += up * (1024.0 * float(part));
         skinPart = part; // the fragment shader picks the texture
         skinBox = BOX[part - 1];
         skinSize = SIZE[part - 1];
