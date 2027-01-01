@@ -32,4 +32,13 @@ public interface ModAnimationBundler {
      * @param player the player to receive the animation
      */
     void send(PlatformPlayer player);
+
+    /**
+     * Whether this bundle survives the mod format, which sends transforms as half floats.
+     *
+     * @return false when the standard packets must be used instead
+     */
+    default boolean isPrecise() {
+        return true;
+    }
 }

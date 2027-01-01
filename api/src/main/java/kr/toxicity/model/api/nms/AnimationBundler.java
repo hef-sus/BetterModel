@@ -36,7 +36,7 @@ public record AnimationBundler(
      * @param handler the player's channel handler used to determine mod status and send packets
      */
     public void send(PlayerChannelHandler handler) {
-        if (handler.isModEnabled()) mod.send(handler);
+        if (handler.isModEnabled() && mod.isPrecise()) mod.send(handler);
         else standard.send(handler);
     }
 }

@@ -55,6 +55,13 @@ internal class ModAnimationBundlerImpl(initialCapacity: Int) : ModAnimationBundl
 
     private val builderList = ArrayList<(FriendlyByteBuf) -> Unit>(initialCapacity)
     private val appender = Appender()
+    private var precise = true
+
+    override fun isPrecise(): Boolean = precise
+
+    fun requirePrecision() {
+        precise = false
+    }
 
     override fun send(player: PlatformPlayer) {
         (player.unwarp() as CraftPlayer).handle.connection.send(packet)

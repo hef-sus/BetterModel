@@ -68,7 +68,10 @@ internal class TransformationData {
     fun packDirty(entityId: Int, dest: AnimationBundler) {
         val i = translation.cleanIndex + scale.cleanIndex + rotation.cleanIndex
         if (i == 0) return
-        (dest.mod as ModAnimationBundlerImpl).append(entityId) {
+        val mod = dest.mod as ModAnimationBundlerImpl
+        // Skin heads sit thousands of blocks down, where half floats lose the limb's real height
+        if (translation.forceValue.value.y <= -512F) mod.requirePrecision()
+        mod.append(entityId) {
             dest.standard += ClientboundSetEntityDataPacket(entityId, buildList(i + 2) {
                 add(DISPLAY_INTERPOLATION_DELAY)
                 translation.value?.let { appendPosition(it.value); add(it) }
