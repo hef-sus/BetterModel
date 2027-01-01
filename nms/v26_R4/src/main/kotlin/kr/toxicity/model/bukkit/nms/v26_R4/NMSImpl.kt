@@ -408,7 +408,7 @@ class NMSImpl : NMS {
             PropertyMap(ImmutableMultimap.of("textures", Property("textures", textures)))
         )
         return VanillaItemStack(Items.PLAYER_HEAD).run {
-            set(DataComponents.PROFILE, ResolvableProfile.createResolved(profile))
+            if (textures.isNotEmpty()) set(DataComponents.PROFILE, ResolvableProfile.createResolved(profile))
             set(DataComponents.ITEM_MODEL, Identifier.parse(model))
             asBukkit().wrap()
         }

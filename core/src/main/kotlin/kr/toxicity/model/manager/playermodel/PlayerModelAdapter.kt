@@ -93,6 +93,9 @@ internal class PlayerModelAdapter private constructor(
                 PLATFORM.getResource("skin_entity.fsh")?.use { it.readBytes() }?.let { fragment ->
                     assets.add("assets/minecraft/shaders/core/entity.fsh", fragment.size.toLong()) { fragment }
                 }
+                PLATFORM.getResource("fallback_skin.png")?.use { it.readBytes() }?.let { bytes ->
+                    assets.add(SkinHeads.fallbackTexturePath(CONFIG.namespace()), bytes.size.toLong()) { bytes }
+                }
                 SkinHeads.resources(CONFIG.namespace()).forEach { (path, json) ->
                     val bytes = json.toByteArray()
                     assets.add(path, bytes.size.toLong()) { bytes }

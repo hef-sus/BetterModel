@@ -42,7 +42,12 @@ internal object SkinHeads {
         return classic.firstOrNull { it.name == name }
     }
 
-    fun model(namespace: String, limb: PlayerLimb, isSlim: Boolean): String? = find(limb, isSlim)?.let { "$namespace:skin_limb/${it.name}" }
+    /** With [isDefault], the item draws the fallback skin from the pack instead of a player's profile. */
+    fun model(namespace: String, limb: PlayerLimb, isSlim: Boolean, isDefault: Boolean): String? = find(limb, isSlim)?.let {
+        "$namespace:${if (isDefault) "skin_limb_default" else "skin_limb"}/${it.name}"
+    }
+
+    fun fallbackTexturePath(namespace: String): String = "assets/$namespace/textures/entity/skin_limb/fallback.png"
 
     fun shift(limb: PlayerLimb, isSlim: Boolean): Float = -PART_HEIGHT * (find(limb, isSlim)?.part ?: 0)
 
@@ -51,11 +56,13 @@ internal object SkinHeads {
         put("assets/$namespace/models/skin_limb/base.json", """{"textures":{"particle":"minecraft:block/soul_sand"}}""")
         (listOf(head) + torso + classic + slim).forEach {
             // The skull model hangs below its origin, so it is turned upright around Z to keep its front facing north
+            val transformation = """"transformation":{"translation":[0.5,${it.bottom / 16F},0.5],"left_rotation":[0,0,1,0],""" +
+                """"scale":[${it.width / 8F},${it.height / 8F},${it.depth / 8F}],"right_rotation":[0,0,0,1]}"""
+            fun item(renderer: String) = """{"model":{"type":"minecraft:special","base":"$namespace:skin_limb/base","model":$renderer,$transformation}}"""
+            put("assets/$namespace/items/skin_limb/${it.name}.json", item("""{"type":"minecraft:player_head"}"""))
             put(
-                "assets/$namespace/items/skin_limb/${it.name}.json",
-                """{"model":{"type":"minecraft:special","base":"$namespace:skin_limb/base","model":{"type":"minecraft:player_head"},""" +
-                    """"transformation":{"translation":[0.5,${it.bottom / 16F},0.5],"left_rotation":[0,0,1,0],""" +
-                    """"scale":[${it.width / 8F},${it.height / 8F},${it.depth / 8F}],"right_rotation":[0,0,0,1]}}}"""
+                "assets/$namespace/items/skin_limb_default/${it.name}.json",
+                item("""{"type":"minecraft:head","kind":"player","texture":"$namespace:skin_limb/fallback"}""")
             )
         }
     }
