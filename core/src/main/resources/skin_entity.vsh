@@ -168,4 +168,9 @@ void main() {
         vertexColor.rgb *= red;
 #endif
     }
+
+    // A limb caught between two parts lands far above or below: draw nothing instead
+    if (part >= 1 && part <= 48 && abs(dot(position, up)) > 256.0) {
+        gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    }
 }

@@ -858,6 +858,7 @@ public final class RenderedBone implements BoneEventHandler {
         private final AtomicBoolean updateCurrent = new AtomicBoolean();
         private final AtomicBoolean resend = new AtomicBoolean();
         private float sentShift;
+        private int settle;
 
         //Caches
         private final Vector3f positionCache = new Vector3f(), scaleCache = new Vector3f();
@@ -944,7 +945,11 @@ public final class RenderedBone implements BoneEventHandler {
             var hurt = skinHead && tint != 0xFFFFFF ? -32 * 1024F : 0F;
             var shift = skinShift + hurt;
             // Never interpolate between two parts, the limb would pass through other part numbers
-            var duration = shift == sentShift ? interpolationDuration() : 0;
+            // Stay instant for a few sends: two packets can reach the client together, and it would then
+            // interpolate from the old height through other part numbers
+            if (shift != sentShift) settle = 3;
+            var duration = settle > 0 ? 0 : interpolationDuration();
+            if (settle > 0) settle--;
             sentShift = shift;
             transformer.transform(
                 duration,
