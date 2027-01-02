@@ -52,6 +52,7 @@ layout(location = 7) out vec2 texCoordGlint;
 layout(location = 8) flat out int skinPart;
 layout(location = 9) flat out vec4 skinBox;
 layout(location = 10) flat out vec4 skinSize;
+layout(location = 11) out float skinBad; // not flat, so one bad corner marks the whole face
 
 // Per part: skin box u, v and outer layer offset
 const vec4 BOX[15] = vec4[15](
@@ -91,6 +92,7 @@ const vec4 SIZE[15] = vec4[15](
 
 void main() {
     skinPart = 0;
+    skinBad = 0.0;
     skinBox = vec4(0.0);
     skinSize = vec4(0.0);
     vec3 position = Position;
@@ -169,8 +171,9 @@ void main() {
 #endif
     }
 
-    // A limb caught between two parts lands far above or below: draw nothing instead
+    // A limb caught between two parts lands far above or below. Its corners stay where they are,
+    // since moving only some of them would stretch the face, and the fragment shader drops it.
     if (part >= 1 && part <= 48 && abs(dot(position, up)) > 256.0) {
-        gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        skinBad = 1.0;
     }
 }

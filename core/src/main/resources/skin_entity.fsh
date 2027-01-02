@@ -72,6 +72,7 @@ vec4 calculateFinalColor(vec4 color) {
 layout(location = 8) flat in int skinPart;
 layout(location = 9) flat in vec4 skinBox;
 layout(location = 10) flat in vec4 skinSize;
+layout(location = 11) in float skinBad;
 
 // Turns a player head UV into the same spot on this part's box.
 // The face comes from where the UV lies on the head, so vertex order doesn't matter.
@@ -104,6 +105,11 @@ vec2 skinLimbUV(vec2 uv) {
 
 void main() {
     vec2 skinUV = texCoord0;
+    #ifdef ALPHA_CUTOUT
+    if (skinBad > 0.001) {
+        discard;
+    }
+    #endif
     if (skinPart > 0) {
         // Only cutout pipelines discard anyway, so solid entities keep early depth testing
         #ifdef ALPHA_CUTOUT
